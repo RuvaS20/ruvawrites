@@ -7,6 +7,14 @@ import RecentPosts from '../components/RecentPosts.astro';
 import { Icon } from 'astro-icon/components';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
+// The "N MONTHS +" stat: whole months from April 2002 to today.
+// Worked out here so the page ships with the right number, and corrected
+// in the browser too, so it stays right between deploys.
+const START_YEAR = 2002;
+const START_MONTH = 4; // April
+const now = new Date();
+const monthsAlive =
+	(now.getFullYear() - START_YEAR) * 12 + (now.getMonth() + 1 - START_MONTH);
 ---
 
 <!doctype html>
@@ -40,7 +48,11 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 						<div class="card-content">
 							<div class="stat-row">
-								<span class="stat-num">288</span>
+								<span
+									class="stat-num"
+									data-months-since
+									data-start-year={START_YEAR}
+									data-start-month={START_MONTH}>{monthsAlive}</span>
 								<span class="stat-word sketch-font-heading">MONTHS</span>
 								<span class="stat-plus">+</span>
 							</div>
@@ -63,6 +75,26 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 		<Footer />
 	</body>
 </html>
+
+<script>
+	// The page is static, so the build-time number would slowly go stale.
+	// Recompute it in the browser from the start date on the element itself.
+	function updateMonths() {
+		document.querySelectorAll('[data-months-since]').forEach((el) => {
+			const node = el as HTMLElement;
+			const year = Number(node.dataset.startYear);
+			const month = Number(node.dataset.startMonth);
+			if (!year || !month) return;
+			const now = new Date();
+			node.textContent = String(
+				(now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month)
+			);
+		});
+	}
+
+	updateMonths();
+	document.addEventListener('astro:after-swap', updateMonths);
+</script>
 
 <style>
 	/* This page runs full width, overriding the fixed 720px `main` in global.css. */
