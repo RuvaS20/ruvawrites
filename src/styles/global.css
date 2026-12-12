@@ -1,6 +1,6 @@
 :root {
-	--accent: #2337ff;
-	--accent-dark: #000d8a;
+	--accent: #1b499c;
+	--accent-dark: #123270;
 	--black: 15, 18, 25;
 	--gray: 96, 115, 159;
 	--gray-light: 229, 233, 240;
@@ -22,6 +22,10 @@
 
 :root[data-theme='dark'] {
 	/* Dark Theme */
+	/* Same hue as the light-theme accent, lifted so it stays readable on the
+	   dark background: #1b499c against #0f1219 is only about 2.2:1. */
+	--accent: #7ba3e8;
+	--accent-dark: #a8c4f0;
 	--bg: #0f1219;
 	--text: 229, 233, 240;
 	--header-bg: #0f1219;
@@ -62,7 +66,7 @@ body {
 	word-wrap: break-word;
 	overflow-wrap: break-word;
 	color: rgb(var(--text));
-	font-size: 20px;
+	font-size: 19px;
 	line-height: 1.7;
 }
 main {
@@ -83,19 +87,19 @@ h6 {
 	font-family: var(--font-lato);
 }
 h1 {
-	font-size: 3.052em;
+	font-size: 2.5em;
 }
 h2 {
-	font-size: 2.441em;
+	font-size: 2.2em;
 }
 h3 {
-	font-size: 1.953em;
+	font-size: 1.9em;
 }
 h4 {
-	font-size: 1.563em;
+	font-size: 1.5em;
 }
 h5 {
-	font-size: 1.25em;
+	font-size: 1.2em;
 }
 strong,
 b {
@@ -112,6 +116,347 @@ p {
 }
 .prose p {
 	margin-bottom: 2em;
+}
+
+/* Justified body copy. Hyphenation keeps the word spacing even, and
+   text-wrap: pretty stops short, stranded last lines. */
+.prose p,
+.prose li {
+	text-align: justify;
+	hyphens: auto;
+	text-wrap: pretty;
+}
+
+/* Drop cap on the opening paragraph of a post. `> p` so it only ever
+   lands on a top-level paragraph, never a caption or a list. */
+.prose > p:first-of-type::first-letter {
+	float: left;
+	font-family: var(--font-lato);
+	font-size: 4em;
+	line-height: 0.8;
+	font-weight: 700;
+	padding: 0.05em 0.08em 0 0;
+	color: rgb(var(--text));
+}
+
+/* Superscript citation markers and the entries they jump to. */
+.prose sup.ref {
+	font-size: 0.7em;
+	line-height: 0;
+	white-space: nowrap;
+}
+.prose sup.ref a {
+	text-decoration: none;
+	font-weight: 600;
+	color: var(--accent);
+	transition: color 0.15s ease;
+}
+.prose sup.ref a:hover,
+.prose sup.ref a:focus-visible {
+	color: var(--accent-dark);
+	text-decoration: underline;
+}
+/* Clearance so a jumped-to reference isn't flush against the viewport top. */
+.prose [id^='ref-'] {
+	scroll-margin-top: 3rem;
+}
+
+/* The reference list: the numbered list directly after the References heading. */
+.prose h2#references + ol {
+	padding-left: 2.2rem;
+}
+.prose h2#references + ol li {
+	margin-bottom: 0.9em;
+	/* Left-aligned: justifying entries full of long bare URLs opens up gaps. */
+	text-align: left;
+	hyphens: manual;
+	font-size: 0.95rem;
+	line-height: 1.5;
+}
+.prose h2#references + ol li::marker {
+	color: rgba(var(--text), 55%);
+}
+/* Long URLs break rather than overflow the column. */
+.prose h2#references + ol li a {
+	word-break: break-word;
+}
+
+/* ---------------------------------------------------------------
+   Side story: a typographic plaque beside the text, magazine-style.
+   The plaque keeps its printed-card colours in both themes.
+   --------------------------------------------------------------- */
+.story-card {
+	display: grid;
+	grid-template-columns: minmax(230px, 0.85fr) 1.15fr;
+	gap: 2.5rem;
+	align-items: start;
+	margin: 3rem 0 2rem;
+}
+
+.story-plaque {
+	background: #f3c54b;
+	border: 2px solid #15181f;
+	padding: 0.5rem;
+	border-radius: 2px;
+}
+
+.story-plaque-inner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 0.7rem;
+	border: 1px solid #15181f;
+	padding: 1.75rem 1.25rem;
+	color: #15181f;
+}
+
+.plaque-no {
+	font-family: var(--font-lato);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+}
+.plaque-no sup {
+	font-size: 0.65em;
+	text-decoration: underline;
+}
+
+.plaque-figure {
+	font-family: var(--font-buda), serif;
+	font-size: 2rem;
+	line-height: 0.95;
+	letter-spacing: 0.02em;
+}
+
+.plaque-rule {
+	font-size: 0.6rem;
+	letter-spacing: 0.3em;
+	opacity: 0.75;
+}
+
+/* Circular portrait on the plaque. The source is 250x375, so it's cropped
+   to a square with the face kept high in frame. */
+.plaque-portrait {
+	position: relative;
+	display: inline-block;
+	line-height: 0;
+}
+.prose .plaque-portrait img {
+	width: 168px;
+	height: 168px;
+	object-fit: cover;
+	object-position: 50% 18%;
+	border-radius: 50%;
+	border: 1px solid #15181f;
+	box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35);
+	filter: grayscale(100%) contrast(1.05);
+}
+.prose .plaque-portrait sup.ref {
+	position: absolute;
+	top: -0.1rem;
+	right: -0.75rem;
+	line-height: 1;
+}
+.prose .plaque-portrait sup.ref a {
+	color: #15181f;
+	opacity: 0.6;
+}
+.prose .plaque-portrait sup.ref a:hover {
+	opacity: 1;
+}
+
+.plaque-badge {
+	font-family: var(--font-lato);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	border: 1px solid #15181f;
+	border-radius: 2px;
+	padding: 0.3rem 0.75rem;
+	background: rgba(255, 255, 255, 0.35);
+}
+
+.plaque-place {
+	font-family: var(--font-lato);
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0.26em;
+	text-transform: uppercase;
+	color: #1b499c;
+	margin-top: 0.2rem;
+}
+
+.plaque-sub {
+	font-family: var(--font-lato);
+	font-size: 0.65rem;
+	font-weight: 700;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	opacity: 0.7;
+}
+
+/* The text column: tighter than body copy, with a small-caps opening. */
+.prose .story-text p {
+	margin: 0 0 1.1em 0;
+	font-size: 0.96rem;
+	line-height: 1.65;
+}
+.prose .story-text p:last-child {
+	margin-bottom: 0;
+}
+
+.story-lead {
+	font-family: var(--font-lato);
+	color: #1b499c;
+	font-weight: 700;
+	font-size: 0.85em;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.prose .story-text .story-fact {
+	border-top: 1px solid rgba(var(--text), 20%);
+	padding-top: 0.9em;
+	font-size: 0.9rem;
+}
+.story-fact-label {
+	font-family: var(--font-lato);
+	font-weight: 700;
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--accent);
+	margin-right: 0.4em;
+}
+
+/* The two photographs, side by side under the card. */
+/* auto-fit so a lone figure centers instead of sitting in a half-width cell. */
+.story-figures {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 2rem;
+	align-items: end;
+	justify-items: center;
+	margin-bottom: 2.5rem;
+}
+.prose .story-figures p > img {
+	max-width: 360px;
+}
+/* :has() here only to outrank the left-align rule for image paragraphs. */
+.prose .story-figures p:has(> img) {
+	margin: 0;
+	text-align: center;
+}
+.prose .story-figures p > img {
+	display: block;
+	margin: 0 auto 0.5rem;
+}
+
+@media (max-width: 820px) {
+	.story-card {
+		grid-template-columns: 1fr;
+		gap: 1.75rem;
+	}
+	.story-plaque {
+		max-width: 320px;
+		margin: 0 auto;
+		width: 100%;
+	}
+	.story-figures {
+		grid-template-columns: 1fr;
+		gap: 1.5rem;
+	}
+}
+
+/* ---------------------------------------------------------------
+   Fun fact: a printed pink card with pictures set into the text,
+   the way a magazine contents blurb runs. Keeps its colours in
+   both themes, like the side-story plaque.
+   --------------------------------------------------------------- */
+.fact-card {
+	background: #f3c8d4;
+	border-radius: 10px;
+	padding: 1.6rem 1.75rem;
+	margin: 2.5rem 0;
+	/* Contain the floated pictures. */
+	overflow: hidden;
+}
+
+.prose .fact-card p {
+	margin: 0;
+	font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+	font-size: 1.15rem;
+	line-height: 1.55;
+	color: #1b1b1b;
+	/* Ragged right, like the reference: justifying text this broken up
+	   by floats opens up large gaps. */
+	text-align: left;
+	hyphens: manual;
+}
+
+.fact-label {
+	font-family: var(--font-lato);
+	font-weight: 900;
+	font-size: 0.95rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	margin-right: 0.15em;
+}
+
+.prose .fact-card .fact-chip {
+	width: 96px;
+	height: auto;
+	border-radius: 8px;
+	margin: 0.15rem 0;
+	vertical-align: middle;
+	/* Sits on the pink rather than floating free. */
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.prose .fact-card .chip-right {
+	float: right;
+	margin-left: 0.6rem;
+}
+.prose .fact-card .chip-left {
+	float: left;
+	margin-right: 0.6rem;
+}
+.prose .fact-card .chip-round {
+	width: 76px;
+	height: 76px;
+	object-fit: cover;
+	border-radius: 50%;
+}
+
+/* The superscripts need to read against pink. */
+.prose .fact-card sup.ref a {
+	color: #1b1b1b;
+	opacity: 0.55;
+}
+.prose .fact-card sup.ref a:hover {
+	opacity: 1;
+}
+
+@media (max-width: 720px) {
+	.prose .fact-card p {
+		font-size: 1.05rem;
+	}
+	.prose .fact-card .fact-chip {
+		width: 74px;
+	}
+	.prose .fact-card .chip-round {
+		width: 62px;
+		height: 62px;
+	}
+}
+
+/* Things that shouldn't be stretched across the column. */
+.prose p:has(> img),
+.prose blockquote {
+	text-align: left;
+	hyphens: manual;
 }
 
 .prose h2 {

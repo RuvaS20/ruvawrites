@@ -1,0 +1,178 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+	headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+
+// Only h2 and h3 go in the nav. h1 is the post title, h4+ is too fine-grained.
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+	items.length > 1 && (
+		<nav class="toc" aria-labelledby="toc-label">
+			<p class="toc-label" id="toc-label">On this page</p>
+			<ul class="toc-list">
+				{items.map((h) => (
+					<li class:list={['toc-item', `depth-${h.depth}`]}>
+						<a href={`#${h.slug}`} data-toc-link={h.slug}>
+							{h.text}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+	)
+}
+
+<style>
+	.toc {
+		position: sticky;
+		top: 2.5rem;
+		align-self: start;
+		max-height: calc(100vh - 5rem);
+		overflow-y: auto;
+		/* Room for the active marker, which sits left of the rail. */
+		padding: 0.25rem 0 0.25rem 0.125rem;
+		/* Thin scrollbar, only when the list overflows. */
+		scrollbar-width: thin;
+		scrollbar-color: rgba(var(--text), 20%) transparent;
+	}
+
+	.toc-label {
+		margin: 0 0 1.25rem 0;
+		font-family: var(--font-lato);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: rgba(var(--text), 55%);
+	}
+
+	.toc-list {
+		margin: 0;
+		padding: 0 0 0 1.25rem;
+		list-style: none;
+		/* The rail. */
+		border-left: 1px solid rgba(var(--text), 18%);
+	}
+
+	.toc-item {
+		margin: 0;
+		position: relative;
+	}
+
+	.toc-item a {
+		display: block;
+		padding: 0.45rem 0;
+		font-size: 0.95rem;
+		line-height: 1.35;
+		text-decoration: none;
+		color: rgba(var(--text), 55%);
+		transition: color 0.2s ease;
+	}
+
+	.toc-item.depth-3 a {
+		padding-left: 1rem;
+		font-size: 0.875rem;
+		color: rgba(var(--text), 45%);
+	}
+
+	.toc-item a:hover,
+	.toc-item a:focus-visible {
+		color: rgb(var(--text));
+	}
+
+	/* Active section: full-strength text plus a marker on the rail.
+	   Uses --text rather than --accent so it holds up in both themes. */
+	.toc-item a[aria-current='true'] {
+		color: rgb(var(--text));
+		font-weight: 600;
+	}
+
+	.toc-item a[aria-current='true']::before {
+		content: '';
+		position: absolute;
+		left: -1.25rem;
+		top: 0.3rem;
+		bottom: 0.3rem;
+		width: 2px;
+		background: rgb(var(--text));
+		border-radius: 1px;
+	}
+</style>
+
+<script>
+	function setupToc() {
+		const nav = document.querySelector<HTMLElement>('.toc');
+		if (!nav) return;
+
+		const links = Array.from(
+			nav.querySelectorAll<HTMLAnchorElement>('a[data-toc-link]')
+		);
+		const headings = links
+			.map((link) => document.getElementById(link.dataset.tocLink!))
+			.filter((el): el is HTMLElement => el !== null);
+		if (headings.length === 0) return;
+
+		let current: HTMLAnchorElement | null = null;
+
+		const setActive = (index: number) => {
+			const link = links[index] ?? null;
+			if (link === current) return;
+			current?.removeAttribute('aria-current');
+			link?.setAttribute('aria-current', 'true');
+			current = link;
+
+			// Keep the active item visible when the list itself scrolls.
+			if (link && nav.scrollHeight > nav.clientHeight) {
+				const navBox = nav.getBoundingClientRect();
+				const linkBox = link.getBoundingClientRect();
+				if (linkBox.top < navBox.top || linkBox.bottom > navBox.bottom) {
+					link.scrollIntoView({ block: 'nearest' });
+				}
+			}
+		};
+
+		const update = () => {
+			// The heading nearest the top of the viewport, counting one that has
+			// just scrolled past as still current.
+			const line = 140;
+			let index = 0;
+			for (let i = 0; i < headings.length; i++) {
+				if (headings[i].getBoundingClientRect().top <= line) index = i;
+				else break;
+			}
+			// At the very bottom of the page, the last section is current even if
+			// its heading never reaches the line.
+			if (
+				window.innerHeight + window.scrollY >=
+				document.body.offsetHeight - 2
+			) {
+				index = headings.length - 1;
+			}
+			setActive(index);
+		};
+
+		let ticking = false;
+		const onScroll = () => {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(() => {
+				update();
+				ticking = false;
+			});
+		};
+
+		window.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener('resize', onScroll, { passive: true });
+		update();
+	}
+
+	setupToc();
+	// Re-run if the page is restored from bfcache or swapped by view transitions.
+	document.addEventListener('astro:after-swap', setupToc);
+</script>

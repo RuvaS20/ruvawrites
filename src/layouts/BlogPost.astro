@@ -5,10 +5,12 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import type { MarkdownHeading } from 'astro';
 
-type Props = CollectionEntry<'blog'>['data'];
+type Props = CollectionEntry<'blog'>['data'] & { headings?: MarkdownHeading[] };
 
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, headings = [] } = Astro.props;
 ---
 
 <html lang="en">
@@ -29,12 +31,59 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				border-radius: 12px;
 				box-shadow: var(--box-shadow);
 			}
+			/* Sidebar + text column, centered together as one unit.
+			   The title sits in its own row spanning both columns, so the nav
+			   and the body text start on the same line whatever its height. */
+			.post-body {
+				display: grid;
+				grid-template-columns: 220px minmax(0, 1fr);
+				grid-template-rows: auto 1fr;
+				gap: 0 4rem;
+				width: 100%;
+				max-width: 1200px;
+				margin: auto;
+				padding: 1em 0;
+			}
+			.post-body > .title {
+				grid-column: 1 / -1;
+			}
+			/* Drops the nav to the first line of body text: the text column's
+			   own top padding (1em) plus the first paragraph's top margin (1em).
+			   Raise or lower this number to taste. */
+			.post-body > :global(.toc) {
+				margin-top: 2.25rem;
+			}
+			/* No table of contents on this post: text column goes back to full width. */
+			.post-body:not(:has(.toc)) {
+				display: block;
+			}
+			.post-body:not(:has(.toc)) .prose {
+				max-width: 1200px;
+			}
 			.prose {
 				width: 100%;
-    			max-width: 1200px;
+				min-width: 0;
 				margin: auto;
 				padding: 1em;
 				color: rgb(var(--text));
+			}
+			/* Headings need clearance so the sticky nav's active item and the
+			   heading itself line up after an in-page jump. */
+			.prose :global(h2),
+			.prose :global(h3) {
+				scroll-margin-top: 2.5rem;
+			}
+			@media (max-width: 1100px) {
+				.post-body {
+					display: block;
+					max-width: 1200px;
+				}
+				.post-body :global(.toc) {
+					display: none;
+				}
+				.prose {
+					max-width: 1200px;
+				}
 			}
 			.title {
 				margin-bottom: 1em;
@@ -62,7 +111,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				<div class="hero-image">
 					{heroImage && <Image width={1020} height={510} src={heroImage} alt="" />}
 				</div>
-				<div class="prose">
+				<div class="post-body">
 					<div class="title">
 						<div class="date">
 							<FormattedDate date={pubDate} />
@@ -77,7 +126,10 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 						<h1>{title}</h1>
 						<hr />
 					</div>
-					<slot />
+					<TableOfContents headings={headings} />
+					<div class="prose">
+						<slot />
+					</div>
 				</div>
 			</article>
 		</main>
