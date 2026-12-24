@@ -1,0 +1,117 @@
+
+### Reading a case ID
+
+The data comes from six hospitals, labelled A, B, C, D, F and G. Case IDs look like `A002`
+or `F017`, and they encode the hospital in the first character:
+
+```python
+CASE   = "A002"
+CENTRE = CASE[0]     # "A"
+```
+
+`CASE[0]` just means "the first character of that text". It's a small thing, but it matters,
+because **the hospital determines how the data is processed.** Centres A–D use Elekta
+scanners; F and G use Varian. Different manufacturers need different corrections applied
+before reconstruction — Varian scans need scatter correction, for instance, and very wide
+Varian detectors need their edges trimmed to avoid artefacts.
+
+The folder structure follows the same logic: `<centre>/<case>/`, so `A002` lives in `A/A002/`.
+
+---
+
+## Some things that broke
+
+### 1. The package I installed had no GPU support
+
+I ran `pip install itk-rtk`. It installed perfectly.
+
+But, it was the CPU-only version.
+
+The GPU version is published under a *different name* — `itk-rtk-cuda124` — and you also
+need a companion package, `itk-cudacommon-cuda124`, which provides the GPU image type. One
+without the other does nothing.
+
+What made this painful is that nothing told me. The code only failed much later, deep inside
+a function, complaining about a missing class. **The install succeeding is not the same as
+the install being right.**
+
+### 2. Kaggle's Python was too new
+
+Software like RTK ships as pre-built files called **wheels**, each built for a specific
+Python version. RTK's GPU wheels exist for Python 3.9, 3.10 and 3.11.
+
+Kaggle runs Python 3.13. So none of them could install at all.
+
+The fix was to build my own Python 3.11 environment inside the Kaggle session — a private
+folder with its own Python and its own packages, separate from the machine's. A tool called
+`uv` does this in seconds.
+
+A small moment of validation: the organisers' own setup script also uses Python 3.11. So
+rather than a hack, I'd arrived at the configuration their code is actually tested on.
+
+### 3. Two missing library files that looked identical and weren't
+
+This was the one that properly taught me something.
+
+First I got `libcudart.so.12: cannot open shared object file`. Then, after fixing it,
+`libcuda.so.1: cannot open shared object file`.
+
+Same error message, nearly the same filename — completely different problems.
+
+**`libcudart`** is the CUDA **runtime**: helper code that CUDA programs use. It's ordinary
+software, it comes in versions, and you can install it with pip. Kaggle had version 13 and
+my packages wanted version 12. Easy.
+
+**`libcuda`** is the **driver**. A driver is the piece of software that lets the operating
+system talk to a physical piece of hardware — in this case, the actual graphics card bolted
+into the machine. It is *not* ordinary software. It belongs to the computer, it's installed
+with the hardware, and **no amount of pip will ever give it to you.** The only valid move is
+to find where the machine already keeps it and point at it.
+
+There was a trap right next to it, too. The machine had a second copy of that file in a
+folder called `compat`, and it was a different version from the one actually running. Using
+it produced a gloriously unhelpful message:
+
+```text
+Cuda Error : system has unsupported display driver / cuda driver combination
+```
+
+Which, translated, means: *the software talking to your graphics card and your graphics card
+itself disagree about what year it is.*
+
+---
+
+## Did it work?
+
+Yes.
+
+One case, downloaded, converted and reconstructed on a free Kaggle GPU. I've got a 3D volume
+I can display next to the reference CT.
+
+The numbers that mattered:
+
+- **One case is 456 MB**, not the ~1.1 GB I'd budgeted for.
+- It downloaded at about **19 MB/s** — so the whole 78 GB validation set would be roughly an
+  hour of transfer.
+
+### What it costs instead
+
+Not free in every sense. Kaggle wipes the machine between sessions, so I rebuild the
+environment every time — a few minutes of waiting, every single time. And 30 GPU-hours a
+week sounds generous until you work out that reconstructing all 52 validation cases could
+take around 17 of them. It fits. It doesn't fit comfortably.
+
+So I'll probably pay for a machine eventually. But I'll be paying with a pipeline I already
+know works, which is a much better position than paying to find out.
+
+---
+
+## What I'd tell myself a week ago
+
+**The boring infrastructure is the real first milestone.** I haven't written a single line of
+my own method yet. But I can now run the baseline, on hardware that matches the judges', for
+free — and that's not a detour from the project. That *is* the project, for the first week.
+
+Next: run the same case through the simulated projections, try a Varian case to see what
+breaks differently, and find out whether I can upload results straight from Kaggle rather
+than routing 25 GB through my own connection.
